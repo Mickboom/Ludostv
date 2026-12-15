@@ -28,19 +28,17 @@ app.get("/api/sportsrc", async (req, res) => {
     });
   }
 
-  const type = String(req.query.type || "");
+  // Chaguo-msingi ni "matches" kama hakuna type iliyotumwa
+  const type = String(req.query.type || "matches").trim().toLowerCase();
   if (!["matches", "detail"].includes(type)) {
-    return res.status(400).json({ error: "Aina ya ombi hairuhusiwi." });
+    return res.status(400).json({ error: "Aina ya ombi hairuhusiwi. Tumia matches au detail." });
   }
 
   const params = new URLSearchParams();
   params.set("type", type);
 
   if (type === "matches") {
-    const category = String(req.query.category || "football");
-    if (category !== "football") {
-      return res.status(400).json({ error: "Category hairuhusiwi." });
-    }
+    const category = String(req.query.category || "football").trim().toLowerCase() || "football";
     params.set("category", category);
   }
 
@@ -71,7 +69,8 @@ app.get("/api/sportsrc", async (req, res) => {
     if (!upstream.ok) {
       return res.status(502).json({
         error: `SportSRC API imerudisha HTTP ${upstream.status}.`,
-        upstreamStatus: upstream.status
+        upstreamStatus: upstream.status,
+        details: bodyText.slice(0, 300)
       });
     }
 
