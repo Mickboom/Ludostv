@@ -89,7 +89,7 @@
           type="text" 
           id="searchInputDesktop"
           oninput="handleSearch(this.value)"
-          placeholder="Tafuta timu au ligi (mfano: Benfica, Premier League)..." 
+          placeholder="Tafuta timu au ligi (mfano: Manchester City, Premier League)..." 
           class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none transition-colors"
         />
       </div>
@@ -316,7 +316,7 @@
 
     document.getElementById('yearNow').textContent = new Date().getFullYear();
 
-    // 1. FETCH MATCHES FROM SPORTSRC V3 PROXY (RELIABLE)
+    // 1. FETCH MATCHES FROM SPORTSRC V3 PROXY
     async function fetchMatches(isManualRefresh = false) {
       const loader = document.getElementById('matchesLoader');
       const grid = document.getElementById('matchesGrid');
@@ -412,7 +412,37 @@
       };
     }
 
-    // 2. SELECT MATCH & SEARCH STREAMED MIRRORS VIA PUBLIC CORS PROXY
+    // Msaada wa kuvuta JSON kupitia proxies mbadala
+    async function fetchJsonWithProxies(targetUrl) {
+      const proxies = [
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+
+      for (const proxyUrl of proxies) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(proxyUrl, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const text = await res.text();
+            return JSON.parse(text);
+          }
+        } catch {}
+      }
+      return null;
+    }
+
+    function slugifyTeam(name) {
+      return String(name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    // 2. SELECT MATCH & BUILD SERVERS (API + DIRECT EMBED FALLBACK)
     async function selectMatch(matchId) {
       activeMatchId = matchId;
       renderMatches();
@@ -436,68 +466,82 @@
       loader.classList.remove('hidden');
       serversContainer.innerHTML = `<span class="text-xs text-ludo-green"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Inatafuta servers za mechi hii...</span>`;
 
+      let collectedStreams = [];
+
       try {
-        const targetUrl = encodeURIComponent('https://streamed.pk/api/matches/football');
-        const proxyRes = await fetch(`https://api.allorigins.win/get?url=${targetUrl}`);
-        if (!proxyRes.ok) throw new Error('Proxy haikujibu');
+        // Jaribu kuvuta kutoka streamed.pk au streamed.su kupitia proxies mbadala
+        const streamedMatches =
+          (await fetchJsonWithProxies('https://streamed.pk/api/matches/football')) ||
+          (await fetchJsonWithProxies('https://streamed.su/api/matches/football')) ||
+          [];
 
-        const wrapped = await proxyRes.json();
-        const streamedMatches = JSON.parse(wrapped.contents || '[]');
+        if (Array.isArray(streamedMatches) && streamedMatches.length > 0) {
+          const hKey = match.homeName.toLowerCase().split(' ')[0];
+          const aKey = match.awayName.toLowerCase().split(' ')[0];
 
-        const hKey = match.homeName.toLowerCase().split(' ')[0];
-        const aKey = match.awayName.toLowerCase().split(' ')[0];
+          const found = streamedMatches.find(sm => {
+            const t = String(sm.title || '').toLowerCase();
+            return (hKey.length > 2 && t.includes(hKey)) || (aKey.length > 2 && t.includes(aKey));
+          });
 
-        const found = streamedMatches.find(sm => {
-          const t = String(sm.title || '').toLowerCase();
-          return (hKey && t.includes(hKey)) || (aKey && t.includes(aKey));
-        });
+          if (found && Array.isArray(found.sources)) {
+            for (const src of found.sources.slice(0, 3)) {
+              const sList =
+                (await fetchJsonWithProxies(`https://streamed.pk/api/stream/${src.source}/${src.id}`)) ||
+                (await fetchJsonWithProxies(`https://streamed.su/api/stream/${src.source}/${src.id}`));
 
-        let collectedStreams = [];
-        if (found && Array.isArray(found.sources)) {
-          for (const src of found.sources) {
-            try {
-              const sUrl = encodeURIComponent(`https://streamed.pk/api/stream/${src.source}/${src.id}`);
-              const sRes = await fetch(`https://api.allorigins.win/get?url=${sUrl}`);
-              if (sRes.ok) {
-                const sWrapped = await sRes.json();
-                const sList = JSON.parse(sWrapped.contents || '[]');
-                if (Array.isArray(sList)) {
-                  sList.forEach(st => {
-                    if (st && st.embedUrl && isSafeStreamUrl(st.embedUrl)) {
-                      collectedStreams.push({
-                        name: `${String(src.source).toUpperCase()} #${st.streamNo || collectedStreams.length + 1}`,
-                        embedUrl: st.embedUrl,
-                        hd: Boolean(st.hd)
-                      });
-                    }
-                  });
-                }
+              if (Array.isArray(sList)) {
+                sList.forEach(st => {
+                  if (st && st.embedUrl && isSafeStreamUrl(st.embedUrl)) {
+                    collectedStreams.push({
+                      name: `${String(src.source).toUpperCase()} #${st.streamNo || collectedStreams.length + 1}`,
+                      embedUrl: st.embedUrl,
+                      hd: Boolean(st.hd)
+                    });
+                  }
+                });
               }
-            } catch {}
+            }
           }
         }
-
-        renderServerButtons(collectedStreams);
-
-        if (collectedStreams.length > 0) {
-          loadStreamIntoIframe(collectedStreams[0].embedUrl, 0);
-        } else {
-          document.getElementById('streamIframe').src = '';
-          placeholder.classList.remove('hidden');
-          document.getElementById('placeholderTitle').textContent = match.isFinished ? 'Mechi Imemalizika' : 'Link Bado Haijawekwa';
-          document.getElementById('placeholderSub').textContent = match.isFinished
-            ? `Matokeo ya mwisho: ${match.homeName} ${match.homeScore ?? 0} - ${match.awayScore ?? 0} ${match.awayName}.`
-            : 'Matangazo ya mechi hii bado hayajaanza au unaweza kubandika link yako mwenyewe hapo chini.';
-        }
       } catch (err) {
-        console.error('Stream lookup error:', err);
-        renderServerButtons([]);
+        console.error('Proxy stream lookup error:', err);
+      }
+
+      // Kama API proxies zimechelewa au hazikurudisha kitu, tengeneza Direct Embed Servers za moja kwa moja
+      if (collectedStreams.length === 0 && !match.isFinished && match.homeName && match.awayName) {
+        const matchSlug = `${slugifyTeam(match.homeName)}-vs-${slugifyTeam(match.awayName)}`;
+        collectedStreams = [
+          {
+            name: 'Server 1 (Alpha HD)',
+            embedUrl: `https://embedsports.top/embed/alpha/${matchSlug}/1`,
+            hd: true
+          },
+          {
+            name: 'Server 2 (Bravo HD)',
+            embedUrl: `https://embedsports.top/embed/bravo/${matchSlug}/1`,
+            hd: true
+          },
+          {
+            name: 'Server 3 (Admin)',
+            embedUrl: `https://embedsports.top/embed/admin/${matchSlug}/1`,
+            hd: false
+          }
+        ];
+      }
+
+      loader.classList.add('hidden');
+      renderServerButtons(collectedStreams);
+
+      if (collectedStreams.length > 0) {
+        loadStreamIntoIframe(collectedStreams[0].embedUrl, 0);
+      } else {
         document.getElementById('streamIframe').src = '';
         placeholder.classList.remove('hidden');
-        document.getElementById('placeholderTitle').textContent = 'Bandika Link ya Stream';
-        document.getElementById('placeholderSub').textContent = 'Bonyeza "Bandika Link ya Stream Mwenyewe" hapo chini kuweka link ya mechi hii.';
-      } finally {
-        loader.classList.add('hidden');
+        document.getElementById('placeholderTitle').textContent = match.isFinished ? 'Mechi Imemalizika' : 'Link Bado Haijawekwa';
+        document.getElementById('placeholderSub').textContent = match.isFinished
+          ? `Matokeo ya mwisho: ${match.homeName} ${match.homeScore ?? 0} - ${match.awayScore ?? 0} ${match.awayName}.`
+          : 'Bonyeza "Bandika Link ya Stream Mwenyewe" hapo chini kuweka link ya mechi hii.';
       }
     }
 
