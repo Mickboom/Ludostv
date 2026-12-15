@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="sw" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b09" />
+  <meta name="color-scheme" content="dark" />
+  <title>Ludo TV | Tazama Mpira Live</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Oswald for Sports Headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Oswald', 'sans-serif'],
+          },
+          colors: {
+            ludo: {
+              black: '#070b09',
+              dark: '#0d1410',
+              card: '#121c16',
+              border: '#1d2e24',
+              green: '#00e676',
+              greenDark: '#00b359',
+              greenGlow: 'rgba(0, 230, 118, 0.25)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #070b09;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b09;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1d2e24;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00e676;
+    }
+
+    /* Neon Glow Effects */
+    .neon-shadow {
+      box-shadow: 0 0 20px rgba(0, 230, 118, 0.18);
+    }
+    .neon-border-active {
+      border-color: #00e676 !important;
+      box-shadow: 0 0 18px rgba(0, 230, 118, 0.25);
+    }
+
+    /* Live Pulse Animation */
+    @keyframes pulse-live {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.4;
+        transform: scale(1.25);
+      }
+    }
+    .animate-live-dot {
+      animation: pulse-live 1.5s infinite ease-in-out;
+    }
+
+    /* Responsive 16:9 Aspect Ratio Container */
+    .video-wrapper {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 */
+      height: 0;
+      overflow: hidden;
+      background: #000;
+    }
+    .video-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Cinema Mode Overlay */
+    .cinema-active {
+      max-width: 100% !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+
+    /* Cross-browser compatibility and accessibility */
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { min-width: 320px; }
+    button, input { font: inherit; }
+    button { -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+    input { -webkit-appearance: none; appearance: none; }
+    img, iframe { max-width: 100%; }
+    .video-wrapper { aspect-ratio: 16 / 9; }
+    @supports not (aspect-ratio: 16 / 9) {
+      .video-wrapper { height: 0; padding-bottom: 56.25%; }
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      header { background-color: #0d1410 !important; }
+      #customModal { background-color: rgba(0,0,0,.94) !important; }
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #00e676;
+      outline-offset: 3px;
+    }
+    @media (hover: none) {
+      .hover\\:bg-ludo-border:hover { background-color: inherit; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+    @media (max-width: 380px) {
+      #tab-all, #tab-live, #tab-upcoming { padding-left: .55rem; padding-right: .55rem; }
+      #playerSection { border-radius: .75rem; }
+    }
+
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-ludo-green selection:text-ludo-black">
+
+  <!-- ==================== NAVBAR / HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-ludo-dark/90 backdrop-blur-md border-b border-ludo-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <a href="#" onclick="resetToTop(event)" class="flex items-center gap-3 group shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-ludo-green flex items-center justify-center text-ludo-black font-display font-bold text-xl shadow-lg shadow-ludo-green/30 group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-futbol"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-bold text-2xl tracking-wider text-white leading-none">
+            LUDO <span class="text-ludo-green">TV</span>
+          </span>
+          <span class="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Live Sports HD</span>
+        </div>
+      </a>
+
+      <!-- Search Bar (Desktop) -->
+      <div class="hidden md:flex flex-1 max-w-md relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input 
+          type="text" 
+          id="searchInputDesktop"
+          oninput="handleSearch(this.value)"
+          placeholder="Tafuta timu au ligi (mfano: Arsenal, UCL, Real Madrid)..." 
+          class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none transition-colors"
+        />
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Refresh API Button -->
+        <button 
+          onclick="fetchMatches(true)" 
+          title="Onyesha upya ratiba"
+          class="p-2.5 rounded-xl bg-ludo-card hover:bg-ludo-border border border-ludo-border text-slate-300 hover:text-ludo-green transition-colors cursor-pointer"
+        >
+          <i id="refreshIcon" class="fa-solid fa-rotate-right text-sm"></i>
+        </button>
+
+        <!-- Custom Link Modal Button -->
+        <button 
+          onclick="toggleCustomModal(true)"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ludo-card hover:bg-ludo-border border border-ludo-border text-xs sm:text-sm font-semibold text-ludo-green transition-all cursor-pointer"
+        >
+          <i class="fa-solid fa-link"></i>
+          <span class="hidden sm:inline">Weka Link Yako</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar -->
+    <div class="md:hidden px-4 pb-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input 
+          type="text" 
+          id="searchInputMobile"
+          oninput="handleSearch(this.value)"
+          placeholder="Tafuta timu au ligi..." 
+          class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 transition-all">
+
+    <!-- Status / Notification Banner (Hidden by default unless needed) -->
+    <div id="statusBanner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 flex items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3">
+        <i class="fa-solid fa-circle-info text-amber-400 text-lg mt-0.5 sm:mt-0"></i>
+        <p id="statusBannerText" class="text-xs sm:text-sm text-amber-200"></p>
+      </div>
+      <button onclick="document.getElementById('statusBanner').classList.add('hidden')" class="text-amber-400 hover:text-white p-1">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- ==================== VIDEO PLAYER SECTION ==================== -->
+    <section id="playerSection" class="bg-ludo-dark border border-ludo-border rounded-2xl overflow-hidden neon-shadow">
+      <!-- Player Top Info Bar -->
+      <div class="px-4 sm:px-6 py-3.5 bg-ludo-card border-b border-ludo-border flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="playerLiveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-ludo-green/15 border border-ludo-green/40 text-ludo-green text-xs font-bold uppercase tracking-wider shrink-0">
+            <span class="w-2 h-2 rounded-full bg-ludo-green animate-live-dot"></span>
+            LIVE STREAM
+          </span>
+          <h1 id="activeMatchTitle" class="text-sm sm:text-lg font-bold text-white truncate">
+            Chagua mechi hapa chini kuanza kutazama
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="activeLeagueTag" class="hidden sm:inline-block text-xs font-medium px-3 py-1 rounded-lg bg-ludo-black text-slate-400 border border-ludo-border">
+            Ludo TV HD
+          </span>
+          <button 
+            onclick="toggleCinemaMode()" 
+            id="cinemaBtn"
+            class="px-3 py-1.5 rounded-lg bg-ludo-black hover:bg-ludo-border border border-ludo-border text-xs font-medium text-slate-300 hover:text-ludo-green transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-expand"></i>
+            <span class="hidden sm:inline">Panua Skrini</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 16:9 Responsive Video Container -->
+      <div class="video-wrapper relative group">
+        <!-- Placeholder Overlay before a stream is loaded -->
+        <div id="playerPlaceholder" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-br from-ludo-black via-ludo-dark to-emerald-950/40 text-center p-6">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-ludo-green/15 border-2 border-ludo-green flex items-center justify-center text-ludo-green text-2xl sm:text-3xl mb-4 shadow-lg shadow-ludo-green/20">
+            <i class="fa-solid fa-play ml-1"></i>
+          </div>
+          <h2 class="text-lg sm:text-2xl font-display font-bold text-white tracking-wide uppercase">
+            Karibu <span class="text-ludo-green">Ludo TV</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-2">
+            Bonyeza mechi yoyote kwenye orodha hapo chini ili kupakia matangazo ya moja kwa moja (HD) na kuchagua server yenye kasi.
+          </p>
+        </div>
+
+        <!-- Loading Spinner Overlay -->
+        <div id="playerLoader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-ludo-black/90 backdrop-blur-sm">
+          <div class="w-12 h-12 border-4 border-ludo-border border-t-ludo-green rounded-full animate-spin mb-3"></div>
+          <p class="text-sm font-medium text-ludo-green">Inapakia link ya matangazo...</p>
+        </div>
+
+        <!-- The Actual Stream Iframe -->
+        <iframe 
+          id="streamIframe" 
+          src="" 
+          allowfullscreen
+          webkitallowfullscreen
+          mozallowfullscreen
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+
+      <!-- Server Switcher & Controls Bar -->
+      <div class="px-4 sm:px-6 py-4 bg-ludo-card border-t border-ludo-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2" id="serverButtonsContainer">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-server text-ludo-green"></i> Chagua Server:
+          </span>
+          <span class="text-xs text-slate-500 italic">Hakuna mechi iliyochaguliwa bado</span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <i class="fa-solid fa-shield-halved text-ludo-green"></i>
+          <span>Ikikwama, badilisha Server 1 au 2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MATCHES FILTER & GRID SECTION ==================== -->
+    <section class="space-y-5">
+      <!-- Section Header & Tabs -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-white uppercase tracking-wide flex items-center gap-2.5">
+            <span class="w-1.5 h-6 bg-ludo-green rounded-full inline-block"></span>
+            Ratiba ya Mechi & Live
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Bonyeza mechi kutazama moja kwa moja</p>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 bg-ludo-dark p-1.5 rounded-xl border border-ludo-border self-start sm:self-auto">
+          <button 
+            onclick="setFilter('all')" 
+            id="tab-all"
+            class="filter-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-ludo-green text-ludo-black transition-all cursor-pointer"
+          >
+            Mechi Zote <span id="count-all" class="ml-1 opacity-80">(0)</span>
+          </button>
+          <button 
+            onclick="setFilter('live')" 
+            id="tab-live"
+            class="filter-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <span class="w-2 h-2 rounded-full bg-ludo-green animate-live-dot"></span>
+            Live Sasa <span id="count-live" class="opacity-80">(0)</span>
+          </button>
+          <button 
+            onclick="setFilter('upcoming')" 
+            id="tab-upcoming"
+            class="filter-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all cursor-pointer"
+          >
+            Zinazofuata <span id="count-upcoming" class="opacity-80">(0)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Matches Loading Skeleton -->
+      <div id="matchesLoader" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-5 animate-pulse space-y-4">
+          <div class="flex justify-between"><div class="h-4 bg-ludo-border rounded w-1/3"></div><div class="h-4 bg-ludo-border rounded w-16"></div></div>
+          <div class="h-6 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-9 bg-ludo-border rounded-xl w-full"></div>
+        </div>
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-5 animate-pulse space-y-4">
+          <div class="flex justify-between"><div class="h-4 bg-ludo-border rounded w-1/3"></div><div class="h-4 bg-ludo-border rounded w-16"></div></div>
+          <div class="h-6 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-9 bg-ludo-border rounded-xl w-full"></div>
+        </div>
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-5 animate-pulse space-y-4">
+          <div class="flex justify-between"><div class="h-4 bg-ludo-border rounded w-1/3"></div><div class="h-4 bg-ludo-border rounded w-16"></div></div>
+          <div class="h-6 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-9 bg-ludo-border rounded-xl w-full"></div>
+        </div>
+      </div>
+
+      <!-- Matches Grid Container -->
+      <div id="matchesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hidden">
+        <!-- Match cards injected dynamically by JS -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden bg-ludo-dark border border-ludo-border rounded-2xl p-10 text-center">
+        <div class="w-14 h-14 rounded-full bg-ludo-card border border-ludo-border flex items-center justify-center text-slate-400 text-xl mx-auto mb-3">
+          <i class="fa-solid fa-futbol"></i>
+        </div>
+        <h3 class="text-base font-bold text-white">Hakuna mechi iliyopatikana</h3>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Jaribu kutafuta jina lingine la timu au badilisha kichujio hapo juu.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-ludo-dark border-t border-ludo-border mt-12 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-ludo-green text-ludo-black flex items-center justify-center font-bold">
+          <i class="fa-solid fa-futbol"></i>
+        </span>
+        <span class="font-display font-bold text-base text-white tracking-wider">LUDO <span class="text-ludo-green">TV</span></span>
+      </div>
+      <p class="text-center sm:text-left">
+        &copy; <span id="yearNow"></span> Ludo TV Sports. Imeunganishwa na SportSRC Live Data API.
+      </p>
+      <div class="flex items-center gap-4">
+        <button onclick="toggleCustomModal(true)" class="hover:text-ludo-green transition-colors cursor-pointer">Weka Link Maalum</button>
+        <a href="#playerSection" class="hover:text-ludo-green transition-colors">Rudi Juu</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== CUSTOM STREAM MODAL ==================== -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-ludo-dark border border-ludo-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-white uppercase tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-link text-ludo-green"></i> Chezesha Link Yako
+        </h3>
+        <button onclick="toggleCustomModal(false)" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Una link ya ziada ya <code class="text-ludo-green">iframe embed</code>? Ibandike hapa chini ili kuichezesha moja kwa moja kwenye Ludo TV Player.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Jina la Mechi / Chaneli</label>
+          <input type="text" id="customMatchName" placeholder="Mfano: Arsenal vs Chelsea (HD)" class="w-full bg-ludo-black border border-ludo-border focus:border-ludo-green rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Embed URL (https://...)</label>
+          <input type="url" id="customStreamUrl" placeholder="https://..." class="w-full bg-ludo-black border border-ludo-border focus:border-ludo-green rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="toggleCustomModal(false)" class="px-4 py-2 rounded-xl bg-ludo-card hover:bg-ludo-border text-xs font-semibold text-slate-300 cursor-pointer">
+          Ghairi
+        </button>
+        <button onclick="playCustomStream()" class="px-5 py-2 rounded-xl bg-ludo-green hover:bg-ludo-greenDark text-xs font-bold text-ludo-black transition-colors cursor-pointer">
+          Chezesha Sasa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // 1. CONFIGURATION: API requests go through the same-origin backend proxy.
+    // Set SPORTSRC_API_KEY on the server; never place it in this HTML.
+
+    // Application State
+    let allMatches = [];
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let activeMatchId = null;
+    let isCinemaMode = false;
+
+    // Set current year in footer
+    document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+    // Helper: request SportSRC through our own backend to avoid browser CORS.
+    async function callSportSrcApi(queryParams) {
+      const response = await fetch(`/api/sportsrc?${queryParams}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store',
+        credentials: 'same-origin'
+      });
+
+      if (!response.ok) {
+        let message = `HTTP Error: ${response.status}`;
+        try {
+          const errorBody = await response.json();
+          if (errorBody && errorBody.error) message = errorBody.error;
+        } catch (_) {}
+        throw new Error(message);
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.indexOf('json') === -1) {
+        throw new Error('Backend haijarudisha majibu ya JSON.');
+      }
+      return await response.json();
+    }
+
+    // 2. FETCH MATCHES LIST
+    async function fetchMatches(isManualRefresh = false) {
+      const loader = document.getElementById('matchesLoader');
+      const grid = document.getElementById('matchesGrid');
+      const refreshIcon = document.getElementById('refreshIcon');
+
+      if (isManualRefresh) {
+        refreshIcon.classList.add('fa-spin');
+      }
+
+      loader.classList.remove('hidden');
+      grid.classList.add('hidden');
+
+      try {
+        const result = await callSportSrcApi('type=matches&category=football');
+        
+        // Normalize response structure (SportSRC V3 returns data array or matches array)
+        const candidateList = Array.isArray(result) ? result : (result.data || result.matches || []);
+        const rawList = Array.isArray(candidateList) ? candidateList : [];
+        
+        allMatches = rawList.map((item, index) => normalizeMatchItem(item, index));
+        
+        if (allMatches.length === 0) {
+          showBanner('Hakuna mechi zilizorudishwa na API kwa sasa. Jaribu kubonyeza kitufe cha kuonyesha upya baadaye.');
+        }
+
+        updateCounts();
+        renderMatches();
+
+        // Auto-select first live match if nothing is playing yet
+        if (!activeMatchId && allMatches.length > 0) {
+          const firstLive = allMatches.find(m => m.isLive) || allMatches[0];
+          if (firstLive) {
+            selectMatch(firstLive.id, false);
+          }
+        }
+      } catch (error) {
+        console.error('SportSRC Fetch Error:', error);
+        showBanner('Imeshindikana kuwasiliana na API. Hakikisha una intaneti na fungua tovuti kupitia HTTPS/server. Baadhi ya browser huzuia maombi ya API au video kwa sababu za usalama (CORS). Unaweza pia kutumia “Weka Link Yako”.');
+        allMatches = [];
+        updateCounts();
+        renderMatches();
+      } finally {
+        loader.classList.add('hidden');
+        if (isManualRefresh) {
+          setTimeout(() => refreshIcon.classList.remove('fa-spin'), 500);
+        }
+      }
+    }
+
+    // Normalize different possible field names from SportSRC API
+    function normalizeMatchItem(item, index) {
+      const id = item.id || item.match_id || `match_${index}`;
+      const title = item.title || item.name || (item.teams ? `${item.teams.home?.name || 'Home'} vs ${item.teams.away?.name || 'Away'}` : 'Mechi ya Mpira');
+      const league = item.league || item.competition || item.category || 'Football Live';
+      
+      // Extract team names and badges if structured
+      let homeName = item.home_team || item.teams?.home?.name || '';
+      let awayName = item.away_team || item.teams?.away?.name || '';
+      if (!homeName && title.includes(' vs ')) {
+        const parts = title.split(' vs ');
+        homeName = parts[0].trim();
+        awayName = parts[1].trim();
+      }
+
+      const homeBadge = item.home_badge || item.teams?.home?.badge || item.teams?.home?.logo || '';
+      const awayBadge = item.away_badge || item.teams?.away?.badge || item.teams?.away?.logo || '';
+
+      // Determine time & live status
+      const timestamp = item.date || item.timestamp || item.time || null;
+      let isLive = Boolean(item.live || item.is_live || String(item.status || '').toLowerCase() === 'live' || String(item.status || '').toLowerCase() === 'inprogress');
+      let formattedTime = 'LIVE';
+
+      if (timestamp) {
+        const matchDate = new Date(typeof timestamp === 'number' && timestamp < 1e12 ? timestamp * 1000 : timestamp);
+        if (!isNaN(matchDate.getTime())) {
+          const now = new Date();
+          // Consider live if started within last 2.5 hours
+          const diffMins = (now - matchDate) / (1000 * 60);
+          if (diffMins >= -5 && diffMins <= 150) {
+            isLive = true;
+          }
+          formattedTime = matchDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } else if (typeof timestamp === 'string') {
+          formattedTime = timestamp;
+        }
+      }
+
+      // Direct sources if already attached to match object
+      const embeddedSources = item.sources || item.streams || [];
+
+      return {
+        id,
+        title,
+        league,
+        homeName,
+        awayName,
+        homeBadge,
+        awayBadge,
+        isLive,
+        formattedTime,
+        embeddedSources
+      };
+    }
+
+    // 3. SELECT A MATCH & FETCH STREAM DETAILS
+    async function selectMatch(matchId, shouldScroll = true) {
+      activeMatchId = matchId;
+      renderMatches(); // Highlight active card
+
+      const match = allMatches.find(m => String(m.id) === String(matchId));
+      const titleEl = document.getElementById('activeMatchTitle');
+      const leagueEl = document.getElementById('activeLeagueTag');
+      const placeholder = document.getElementById('playerPlaceholder');
+      const loader = document.getElementById('playerLoader');
+      const serversContainer = document.getElementById('serverButtonsContainer');
+
+      if (match) {
+        titleEl.textContent = match.title;
+        leagueEl.textContent = match.league;
+        leagueEl.classList.remove('hidden');
+      }
+
+      if (shouldScroll) {
+        document.getElementById('playerSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      placeholder.classList.add('hidden');
+      loader.classList.remove('hidden');
+      serversContainer.innerHTML = `<span class="text-xs text-ludo-green"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Inatafuta servers...</span>`;
+
+      try {
+        const detailResult = await callSportSrcApi(`type=detail&id=${encodeURIComponent(matchId)}`);
+        const detailData = detailResult.data || detailResult;
+        
+        let sources = detailData.sources || detailData.streams || (match ? match.embeddedSources : []) || [];
+        
+        // Filter valid sources with URLs
+        sources = sources.filter(s => {
+          const candidate = extractStreamUrl(s);
+          return candidate && isSafeStreamUrl(candidate);
+        });
+
+        renderServerButtons(sources);
+
+        if (sources.length > 0) {
+          const firstUrl = extractStreamUrl(sources[0]);
+          loadStreamIntoIframe(firstUrl, 0);
+        } else {
+          document.getElementById('streamIframe').src = '';
+          placeholder.classList.remove('hidden');
+          placeholder.querySelector('h2').textContent = 'Link Bado Haijawekwa';
+          placeholder.querySelector('p').textContent = 'Matangazo ya mechi hii yatakuwa hewani dakika 15 kabla ya mechi kuanza. Jaribu tena muda mfupi ujao.';
+        }
+      } catch (err) {
+        console.error('Match Detail Error:', err);
+        renderServerButtons([]);
+        showBanner('Imeshindwa kupakia link za mechi hii kutoka SportSRC API.');
+      } finally {
+        loader.classList.add('hidden');
+      }
+    }
+
+    function extractStreamUrl(sourceObj) {
+      if (typeof sourceObj === 'string') return sourceObj.trim();
+      if (!sourceObj || typeof sourceObj !== 'object') return '';
+      return String(sourceObj.embedUrl || sourceObj.url || sourceObj.link || '').trim();
+    }
+
+    function isSafeStreamUrl(value) {
+      try {
+        const parsed = new URL(value, window.location.href);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch (error) {
+        return false;
+      }
+    }
+
+    // 4. RENDER SERVER SWITCHER BUTTONS
+    function renderServerButtons(sources) {
+      const container = document.getElementById('serverButtonsContainer');
+      
+      if (!sources || sources.length === 0) {
+        container.innerHTML = `
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-server text-ludo-green"></i> Servers:
+          </span>
+          <span class="text-xs text-amber-400">Hakuna server inayopatikana kwa sasa</span>
+        `;
+        return;
+      }
+
+      let html = `
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5">
+          <i class="fa-solid fa-server text-ludo-green"></i> Chagua Server:
+        </span>
+      `;
+
+      sources.forEach((src, idx) => {
+        const url = extractStreamUrl(src);
+        const label = src.name || src.source || src.language || `Server ${idx + 1}`;
+        const hdTag = src.hd ? ' <span class="text-[10px] px-1 rounded bg-black/30 font-bold">HD</span>' : '';
+        
+        html += `
+          <button 
+            onclick="loadStreamIntoIframe('${url.replace(/'/g, "\\'")}', ${idx})"
+            data-server-idx="${idx}"
+            class="server-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+              idx === 0 
+                ? 'bg-ludo-green text-ludo-black border-ludo-green shadow-md shadow-ludo-green/20' 
+                : 'bg-ludo-black text-slate-300 border-ludo-border hover:border-ludo-green hover:text-white'
+            }"
+          >
+            <i class="fa-solid fa-play text-[10px] mr-1"></i> ${label}${hdTag}
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+      container.querySelectorAll('.server-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          loadStreamIntoIframe(button.getAttribute('data-stream-url'), Number(button.getAttribute('data-server-idx')));
+        });
+      });
+    }
+
+    function loadStreamIntoIframe(url, activeIdx) {
+      const iframe = document.getElementById('streamIframe');
+      const placeholder = document.getElementById('playerPlaceholder');
+      
+      if (!isSafeStreamUrl(url)) {
+        showBanner('Link hii si salama au si sahihi. Tumia anwani inayoanza na https:// au http://.');
+        return;
+      }
+      placeholder.classList.add('hidden');
+      iframe.src = url;
+
+      // Update active button styles
+      document.querySelectorAll('.server-btn').forEach(btn => {
+        const idx = Number(btn.getAttribute('data-server-idx'));
+        if (idx === activeIdx) {
+          btn.className = 'server-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer bg-ludo-green text-ludo-black border-ludo-green shadow-md shadow-ludo-green/20';
+        } else {
+          btn.className = 'server-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer bg-ludo-black text-slate-300 border-ludo-border hover:border-ludo-green hover:text-white';
+        }
+      });
+    }
+
+    // 5. FILTERING, SEARCHING & RENDERING MATCH CARDS
+    function setFilter(filterType) {
+      currentFilter = filterType;
+      
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.classList.remove('bg-ludo-green', 'text-ludo-black');
+        tab.classList.add('text-slate-300');
+      });
+
+      const activeTab = document.getElementById(`tab-${filterType}`);
+      if (activeTab) {
+        activeTab.classList.add('bg-ludo-green', 'text-ludo-black');
+        activeTab.classList.remove('text-slate-300');
+      }
+
+      renderMatches();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.toLowerCase().trim();
+      // Sync both mobile and desktop inputs
+      document.getElementById('searchInputDesktop').value = val;
+      document.getElementById('searchInputMobile').value = val;
+      renderMatches();
+    }
+
+    function updateCounts() {
+      const liveCount = allMatches.filter(m => m.isLive).length;
+      const upcomingCount = allMatches.filter(m => !m.isLive).length;
+
+      document.getElementById('count-all').textContent = `(${allMatches.length})`;
+      document.getElementById('count-live').textContent = `(${liveCount})`;
+      document.getElementById('count-upcoming').textContent = `(${upcomingCount})`;
+    }
+
+    function renderMatches() {
+      const grid = document.getElementById('matchesGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      const filtered = allMatches.filter(match => {
+        // Tab filter
+        if (currentFilter === 'live' && !match.isLive) return false;
+        if (currentFilter === 'upcoming' && match.isLive) return false;
+
+        // Search filter
+        if (searchQuery) {
+          const haystack = `${match.title} ${match.league} ${match.homeName} ${match.awayName}`.toLowerCase();
+          if (!haystack.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      grid.innerHTML = filtered.map(match => {
+        const isSelected = String(match.id) === String(activeMatchId);
+        
+        return `
+          <div 
+            onclick="selectMatch('${String(match.id).replace(/'/g, "\\'")}')"
+            class="group bg-ludo-dark hover:bg-ludo-card border ${isSelected ? 'neon-border-active bg-ludo-card' : 'border-ludo-border hover:border-ludo-green/60'} rounded-2xl p-5 transition-all cursor-pointer flex flex-col justify-between gap-4"
+          >
+            <!-- Top Row: League & Status -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-400 truncate max-w-[65%] flex items-center gap-1.5">
+                <i class="fa-solid fa-trophy text-ludo-green text-[11px]"></i>
+                ${escapeHtml(match.league)}
+              </span>
+
+              ${match.isLive ? `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-ludo-green/15 border border-ludo-green/40 text-ludo-green text-[11px] font-bold uppercase">
+                  <span class="w-1.5 h-1.5 rounded-full bg-ludo-green animate-live-dot"></span>
+                  LIVE
+                </span>
+              ` : `
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ludo-black border border-ludo-border text-slate-300 text-[11px] font-semibold">
+                  <i class="fa-regular fa-clock text-ludo-green text-[10px]"></i>
+                  ${escapeHtml(match.formattedTime)}
+                </span>
+              `}
+            </div>
+
+            <!-- Middle Row: Teams -->
+            <div class="space-y-2.5 my-1">
+              ${match.homeName && match.awayName ? `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="${match.homeBadge || 'https://placehold.co/32x32/121c16/00e676?text=H'}" onerror="this.src='https://placehold.co/32x32/121c16/00e676?text=H'" alt="" class="w-6 h-6 rounded-full object-contain bg-ludo-black p-0.5 shrink-0" />
+                    <span class="font-bold text-sm sm:text-base text-white truncate group-hover:text-ludo-green transition-colors">${escapeHtml(match.homeName)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="${match.awayBadge || 'https://placehold.co/32x32/121c16/00e676?text=A'}" onerror="this.src='https://placehold.co/32x32/121c16/00e676?text=A'" alt="" class="w-6 h-6 rounded-full object-contain bg-ludo-black p-0.5 shrink-0" />
+                    <span class="font-bold text-sm sm:text-base text-white truncate group-hover:text-ludo-green transition-colors">${escapeHtml(match.awayName)}</span>
+                  </div>
+                </div>
+              ` : `
+                <h3 class="font-bold text-base text-white group-hover:text-ludo-green transition-colors line-clamp-2">
+                  ${escapeHtml(match.title)}
+                </h3>
+              `}
+            </div>
+
+            <!-- Bottom Row: Watch CTA -->
+            <div class="pt-1">
+              <button class="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                isSelected 
+                  ? 'bg-ludo-green text-ludo-black shadow-lg shadow-ludo-green/25' 
+                  : 'bg-ludo-black group-hover:bg-ludo-green text-ludo-green group-hover:text-ludo-black border border-ludo-border group-hover:border-ludo-green'
+              }">
+                <i class="fa-solid fa-play"></i>
+                ${isSelected ? 'Inacheza Sasa' : 'Tazama Mechi'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 6. UI UTILITIES (Cinema Mode, Custom Stream Modal, Banners)
+    function toggleCinemaMode() {
+      const container = document.getElementById('mainContainer');
+      const btn = document.getElementById('cinemaBtn');
+      isCinemaMode = !isCinemaMode;
+
+      if (isCinemaMode) {
+        container.classList.add('cinema-active');
+        btn.innerHTML = `<i class="fa-solid fa-compress"></i> <span class="hidden sm:inline">Rudisha Kawaida</span>`;
+      } else {
+        container.classList.remove('cinema-active');
+        btn.innerHTML = `<i class="fa-solid fa-expand"></i> <span class="hidden sm:inline">Panua Skrini</span>`;
+      }
+    }
+
+    function toggleCustomModal(show) {
+      const modal = document.getElementById('customModal');
+      if (show) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function playCustomStream() {
+      const name = document.getElementById('customMatchName').value.trim() || 'Matangazo Maalum (Ludo TV)';
+      const url = document.getElementById('customStreamUrl').value.trim();
+
+      if (!url || !isSafeStreamUrl(url)) {
+        showBanner('Tafadhali weka URL sahihi inayoanza na https:// au http://.');
+        return;
+      }
+
+      document.getElementById('activeMatchTitle').textContent = name;
+      document.getElementById('activeLeagueTag').textContent = 'Custom Stream';
+      document.getElementById('activeLeagueTag').classList.remove('hidden');
+
+      renderServerButtons([{ name: 'Link Yako (HD)', embedUrl: url, hd: true }]);
+      loadStreamIntoIframe(url, 0);
+      toggleCustomModal(false);
+      document.getElementById('playerSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showBanner(msg) {
+      const banner = document.getElementById('statusBanner');
+      document.getElementById('statusBannerText').textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function resetToTop(e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchMatches();
+    });
+  </script>
+
+  <!-- API proxy note: this app must be served by the included Node.js backend. -->
+</body>
+</html>
