@@ -1,15 +1,13 @@
 /**
- * Ludo TV - SportSRC same-origin API proxy
+ * Ludo TV - Streamed.pk same-origin API proxy
  * Run with: npm install && npm start
- * Set SPORTSRC_API_KEY in your hosting environment.
  */
 const express = require("express");
 const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.SPORTSRC_API_KEY;
-const UPSTREAM = "https://api.sportsrc.org/v3/";
+const UPSTREAM = "https://streamed.pk/api";
 
 app.disable("x-powered-by");
 app.use(express.static(path.join(__dirname, "public"), {
@@ -18,79 +16,79 @@ app.use(express.static(path.join(__dirname, "public"), {
 }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, service: "ludo-tv-api-proxy" });
+  res.json({ ok: true, service: "ludo-tv-streamed-proxy" });
 });
 
-app.get("/api/sportsrc", async (req, res) => {
-  if (!API_KEY) {
-    return res.status(503).json({
-      error: "API key haijawekwa kwenye server. Weka SPORTSRC_API_KEY kwenye environment variables."
-    });
-  }
-
-  // Chaguo-msingi ni "matches" kama hakuna type iliyotumwa
-  const type = String(req.query.type || "matches").trim().toLowerCase();
-  if (!["matches", "detail"].includes(type)) {
-    return res.status(400).json({ error: "Aina ya ombi hairuhusiwi. Tumia matches au detail." });
-  }
-
-  const params = new URLSearchParams();
-  params.set("type", type);
-
-  if (type === "matches") {
-    const category = String(req.query.category || "football").trim().toLowerCase() || "football";
-    params.set("category", category);
-  }
-
-  if (type === "detail") {
-    const id = String(req.query.id || "").trim();
-    if (!id || id.length > 160) {
-      return res.status(400).json({ error: "Match ID si sahihi." });
-    }
-    params.set("id", id);
-  }
-
-  params.set("api_key", API_KEY);
-
+// 1. Kuvuta orodha ya mechi za mpira kutoka streamed.pk
+app.get("/api/matches", async (_req, res) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
-    const upstream = await fetch(`${UPSTREAM}?${params.toString()}`, {
+    const upstream = await fetch(`${UPSTREAM}/matches/football`, {
       method: "GET",
       headers: {
-        "X-API-KEY": API_KEY,
-        "Accept": "application/json"
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0"
       },
       signal: controller.signal
     });
 
-    const bodyText = await upstream.text();
     if (!upstream.ok) {
       return res.status(502).json({
-        error: `SportSRC API imerudisha HTTP ${upstream.status}.`,
-        upstreamStatus: upstream.status,
-        details: bodyText.slice(0, 300)
+        error: `Streamed API imerudisha HTTP ${upstream.status}.`
       });
     }
 
-    let data;
-    try {
-      data = JSON.parse(bodyText);
-    } catch {
-      return res.status(502).json({
-        error: "Majibu kutoka SportSRC si JSON halali."
-      });
-    }
-
+    const data = await upstream.json();
     res.set("Cache-Control", "no-store");
     return res.status(200).json(data);
   } catch (error) {
     const timedOut = error && error.name === "AbortError";
     return res.status(502).json({
       error: timedOut
-        ? "SportSRC API imechelewa kujibu (timeout)."
-        : "Server imeshindwa kuwasiliana na SportSRC API."
+        ? "Streamed API imechelewa kujibu (timeout)."
+        : "Server imeshindwa kuwasiliana na Streamed API."
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
+// 2. Kuvuta embedUrl za stream kwa kutumia source na id
+app.get("/api/stream/:source/:id", async (req, res) => {
+  const source = String(req.params.source || "").trim();
+  const id = String(req.params.id || "").trim();
+
+  if (!source || !id || source.length > 50 || id.length > 160) {
+    return res.status(400).json({ error: "Vigezo vya stream si sahihi." });
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const upstream = await fetch(`${UPSTREAM}/stream/${encodeURIComponent(source)}/${encodeURIComponent(id)}`, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0"
+      },
+      signal: controller.signal
+    });
+
+    if (!upstream.ok) {
+      return res.status(502).json({
+        error: `Imeshindwa kupata stream (HTTP ${upstream.status}).`
+      });
+    }
+
+    const data = await upstream.json();
+    res.set("Cache-Control", "no-store");
+    return res.status(200).json(data);
+  } catch (error) {
+    return res.status(502).json({
+      error: "Hitilafu wakati wa kuvuta link ya video."
     });
   } finally {
     clearTimeout(timeout);
