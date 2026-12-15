@@ -309,6 +309,11 @@
 
   <!-- JAVASCRIPT LOGIC -->
   <script>
+    const API_HOSTS = [
+      'https://streamed.pk/api',
+      'https://streamed.su/api'
+    ];
+    let activeHost = API_HOSTS[0];
     let allMatches = [];
     let currentFilter = 'all';
     let searchQuery = '';
@@ -317,7 +322,27 @@
 
     document.getElementById('yearNow').textContent = new Date().getFullYear();
 
-    // 1. FETCH MATCHES FROM STREAMED.PK PROXY
+    async function fetchFromStreamed(endpoint) {
+      let lastErr = null;
+      for (const host of API_HOSTS) {
+        try {
+          const res = await fetch(`${host}${endpoint}`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+          });
+          if (res.ok) {
+            activeHost = host;
+            return await res.json();
+          }
+          lastErr = new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('Imeshindwa kuwasiliana na server ya matangazo');
+    }
+
+    // 1. FETCH MATCHES DIRECTLY FROM STREAMED API
     async function fetchMatches(isManualRefresh = false) {
       const loader = document.getElementById('matchesLoader');
       const grid = document.getElementById('matchesGrid');
@@ -328,17 +353,7 @@
       grid.classList.add('hidden');
 
       try {
-        const response = await fetch('/api/matches', {
-          method: 'GET',
-          headers: { 'Accept': 'application/json' },
-          cache: 'no-store'
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const rawList = await response.json();
+        const rawList = await fetchFromStreamed('/matches/football');
         const list = Array.isArray(rawList) ? rawList : (rawList.data || []);
 
         allMatches = list.map((item, index) => normalizeStreamedMatch(item, index));
@@ -352,7 +367,6 @@
         updateCounts();
         renderMatches();
 
-        // Auto-select first live match if available
         if (!activeMatchId && allMatches.length > 0) {
           const firstLive = allMatches.find(m => m.isLive) || allMatches[0];
           if (firstLive) selectMatch(firstLive.id, false);
@@ -382,13 +396,11 @@
         awayName = awayName || parts[1].trim();
       }
 
-      // Streamed.pk badge URL format
       const homeBadgeId = item.teams?.home?.badge;
       const awayBadgeId = item.teams?.away?.badge;
-      const homeBadge = homeBadgeId ? `https://streamed.pk/api/images/badge/${homeBadgeId}.webp` : '';
-      const awayBadge = awayBadgeId ? `https://streamed.pk/api/images/badge/${awayBadgeId}.webp` : '';
+      const homeBadge = homeBadgeId ? `${activeHost}/images/badge/${homeBadgeId}.webp` : '';
+      const awayBadge = awayBadgeId ? `${activeHost}/images/badge/${awayBadgeId}.webp` : '';
 
-      // Date & Live status (Streamed.pk sends date in milliseconds)
       const ts = Number(item.date || 0);
       let isLive = false;
       let formattedTime = 'LIVE';
@@ -397,14 +409,12 @@
         const matchDate = new Date(ts);
         const now = Date.now();
         const diffMins = (now - ts) / (1000 * 60);
-        // Live if started within last 2 hours 15 mins (135 mins)
         if (diffMins >= -5 && diffMins <= 135) {
           isLive = true;
         }
         formattedTime = matchDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
 
-      // Sources array: [{ source: "alpha", id: "..." }, ...]
       const rawSources = Array.isArray(item.sources) ? item.sources : [];
 
       return {
@@ -458,10 +468,8 @@
       }
 
       try {
-        // Fetch streams from all available sources (e.g. alpha, bravo, charlie) in parallel
         const requests = match.rawSources.map(src =>
-          fetch(`/api/stream/${encodeURIComponent(src.source)}/${encodeURIComponent(src.id)}`)
-            .then(r => r.ok ? r.json() : [])
+          fetchFromStreamed(`/stream/${encodeURIComponent(src.source)}/${encodeURIComponent(src.id)}`)
             .catch(() => [])
         );
 
