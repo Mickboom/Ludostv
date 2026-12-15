@@ -1,0 +1,16 @@
+{
+  "name": "ludo-tv-cors-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ludo TV with same-origin SportSRC API proxy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
