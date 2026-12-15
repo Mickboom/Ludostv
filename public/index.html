@@ -89,7 +89,7 @@
           type="text" 
           id="searchInputDesktop"
           oninput="handleSearch(this.value)"
-          placeholder="Tafuta timu au mechi (mfano: Arsenal, Real Madrid)..." 
+          placeholder="Tafuta timu au ligi (mfano: Benfica, Premier League)..." 
           class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none transition-colors"
         />
       </div>
@@ -112,7 +112,7 @@
           type="text" 
           id="searchInputMobile"
           oninput="handleSearch(this.value)"
-          placeholder="Tafuta timu au mechi..." 
+          placeholder="Tafuta timu au ligi..." 
           class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none"
         />
       </div>
@@ -161,17 +161,17 @@
           <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-ludo-green/15 border-2 border-ludo-green flex items-center justify-center text-ludo-green text-2xl sm:text-3xl mb-4 shadow-lg shadow-ludo-green/20">
             <i class="fa-solid fa-play ml-1"></i>
           </div>
-          <h2 class="text-lg sm:text-2xl font-display font-bold text-white tracking-wide uppercase">
+          <h2 id="placeholderTitle" class="text-lg sm:text-2xl font-display font-bold text-white tracking-wide uppercase">
             Karibu <span class="text-ludo-green">Ludo TV</span>
           </h2>
-          <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-2">
-            Bonyeza mechi yoyote kwenye orodha hapo chini ili kupakia matangazo ya moja kwa moja (HD) na kuchagua server yenye kasi.
+          <p id="placeholderSub" class="text-xs sm:text-sm text-slate-400 max-w-md mt-2">
+            Bonyeza mechi yoyote kwenye orodha hapo chini ili kupakia matangazo ya moja kwa moja (HD) au tumia kitufe cha "Weka Link Yako".
           </p>
         </div>
 
         <div id="playerLoader" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-ludo-black/90 backdrop-blur-sm">
           <div class="w-12 h-12 border-4 border-ludo-border border-t-ludo-green rounded-full animate-spin mb-3"></div>
-          <p class="text-sm font-medium text-ludo-green">Inapakia link ya matangazo...</p>
+          <p class="text-sm font-medium text-ludo-green">Inatafuta link ya matangazo...</p>
         </div>
 
         <iframe 
@@ -194,10 +194,9 @@
           <span class="text-xs text-slate-500 italic">Hakuna mechi iliyochaguliwa bado</span>
         </div>
 
-        <div class="flex items-center gap-2 text-xs text-slate-400">
-          <i class="fa-solid fa-shield-halved text-ludo-green"></i>
-          <span>Ikikwama, badilisha Server 1 au 2</span>
-        </div>
+        <button onclick="toggleCustomModal(true)" class="text-xs font-semibold text-ludo-green hover:underline flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+          <i class="fa-solid fa-plus-circle"></i> Bandika Link ya Stream Mwenyewe
+        </button>
       </div>
     </section>
 
@@ -288,7 +287,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-400">
-        Una link ya ziada ya <code class="text-ludo-green">iframe embed</code>? Ibandike hapa chini ili kuichezesha moja kwa moja kwenye Ludo TV Player.
+        Una link ya ziada ya <code class="text-ludo-green">iframe embed</code> (mfano kutoka YouTube Live, Hesgoal, Buffstreams, au IPTV)? Ibandike hapa chini ili kuichezesha moja kwa moja.
       </p>
       <div class="space-y-3">
         <div>
@@ -309,11 +308,6 @@
 
   <!-- JAVASCRIPT LOGIC -->
   <script>
-    const API_HOSTS = [
-      'https://streamed.pk/api',
-      'https://streamed.su/api'
-    ];
-    let activeHost = API_HOSTS[0];
     let allMatches = [];
     let currentFilter = 'all';
     let searchQuery = '';
@@ -322,27 +316,7 @@
 
     document.getElementById('yearNow').textContent = new Date().getFullYear();
 
-    async function fetchFromStreamed(endpoint) {
-      let lastErr = null;
-      for (const host of API_HOSTS) {
-        try {
-          const res = await fetch(`${host}${endpoint}`, {
-            method: 'GET',
-            headers: { 'Accept': 'application/json' }
-          });
-          if (res.ok) {
-            activeHost = host;
-            return await res.json();
-          }
-          lastErr = new Error(`HTTP ${res.status}`);
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error('Imeshindwa kuwasiliana na server ya matangazo');
-    }
-
-    // 1. FETCH MATCHES DIRECTLY FROM STREAMED API
+    // 1. FETCH MATCHES FROM SPORTSRC V3 PROXY (RELIABLE)
     async function fetchMatches(isManualRefresh = false) {
       const loader = document.getElementById('matchesLoader');
       const grid = document.getElementById('matchesGrid');
@@ -353,26 +327,39 @@
       grid.classList.add('hidden');
 
       try {
-        const rawList = await fetchFromStreamed('/matches/football');
-        const list = Array.isArray(rawList) ? rawList : (rawList.data || []);
+        const response = await fetch('/api/sportsrc?type=matches&category=football', {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
 
-        allMatches = list.map((item, index) => normalizeStreamedMatch(item, index));
-
-        if (allMatches.length === 0) {
-          showBanner('Hakuna mechi zilizopatikana kwa sasa. Jaribu tena baadaye.');
-        } else {
-          document.getElementById('statusBanner').classList.add('hidden');
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
         }
+
+        const result = await response.json();
+        const groups = Array.isArray(result.data) ? result.data : [];
+        let flattened = [];
+
+        groups.forEach((group, gIdx) => {
+          const leagueObj = group.league || {};
+          const leagueName = leagueObj.name || 'Ligi ya Mpira';
+          const countryName = leagueObj.country || '';
+          const fullLeague = countryName ? `${countryName} - ${leagueName}` : leagueName;
+          const groupMatches = Array.isArray(group.matches) ? group.matches : [];
+
+          groupMatches.forEach((m, mIdx) => {
+            flattened.push(normalizeSportSrcMatch(m, fullLeague, `${gIdx}_${mIdx}`));
+          });
+        });
+
+        allMatches = flattened;
+        document.getElementById('statusBanner').classList.add('hidden');
 
         updateCounts();
         renderMatches();
-
-        if (!activeMatchId && allMatches.length > 0) {
-          const firstLive = allMatches.find(m => m.isLive) || allMatches[0];
-          if (firstLive) selectMatch(firstLive.id, false);
-        }
       } catch (error) {
-        console.error('Streamed API Error:', error);
+        console.error('SportSRC Error:', error);
         showBanner('Imeshindikana kupata ratiba: ' + error.message);
         allMatches = [];
         updateCounts();
@@ -383,56 +370,50 @@
       }
     }
 
-    function normalizeStreamedMatch(item, index) {
-      const id = item.id || `match_${index}`;
-      const title = item.title || 'Mechi ya Mpira';
-      const category = (item.category || 'Football').toUpperCase();
+    function normalizeSportSrcMatch(item, leagueName, fallbackIdx) {
+      const id = item.id || `match_${fallbackIdx}`;
+      const homeName = item.teams?.home?.name || '';
+      const awayName = item.teams?.away?.name || '';
+      const title = item.title || (homeName && awayName ? `${homeName} vs ${awayName}` : 'Mechi ya Mpira');
 
-      let homeName = item.teams?.home?.name || '';
-      let awayName = item.teams?.away?.name || '';
-      if ((!homeName || !awayName) && title.includes(' vs ')) {
-        const parts = title.split(' vs ');
-        homeName = homeName || parts[0].trim();
-        awayName = awayName || parts[1].trim();
+      const homeBadge = item.teams?.home?.badge || '';
+      const awayBadge = item.teams?.away?.badge || '';
+
+      const homeScore = item.score?.current?.home ?? null;
+      const awayScore = item.score?.current?.away ?? null;
+
+      const statusRaw = String(item.status || '').toLowerCase();
+      const statusDetail = String(item.status_detail || '');
+      const isLive = statusRaw === 'inprogress' || statusRaw === 'live' || statusRaw === 'playing';
+      const isFinished = statusRaw === 'finished' || statusDetail.toLowerCase() === 'ended';
+
+      let ts = Number(item.timestamp || 0);
+      if (ts > 0 && ts < 1e12) ts *= 1000;
+      let formattedTime = statusDetail || 'LIVE';
+
+      if (ts > 0 && !isLive && !isFinished) {
+        const d = new Date(ts);
+        formattedTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
-
-      const homeBadgeId = item.teams?.home?.badge;
-      const awayBadgeId = item.teams?.away?.badge;
-      const homeBadge = homeBadgeId ? `${activeHost}/images/badge/${homeBadgeId}.webp` : '';
-      const awayBadge = awayBadgeId ? `${activeHost}/images/badge/${awayBadgeId}.webp` : '';
-
-      const ts = Number(item.date || 0);
-      let isLive = false;
-      let formattedTime = 'LIVE';
-
-      if (ts > 0) {
-        const matchDate = new Date(ts);
-        const now = Date.now();
-        const diffMins = (now - ts) / (1000 * 60);
-        if (diffMins >= -5 && diffMins <= 135) {
-          isLive = true;
-        }
-        formattedTime = matchDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      }
-
-      const rawSources = Array.isArray(item.sources) ? item.sources : [];
 
       return {
         id,
         title,
-        league: category,
+        league: leagueName,
         homeName,
         awayName,
         homeBadge,
         awayBadge,
+        homeScore,
+        awayScore,
         isLive,
-        formattedTime,
-        rawSources
+        isFinished,
+        formattedTime
       };
     }
 
-    // 2. SELECT MATCH & FETCH ALL STREAM SERVERS
-    async function selectMatch(matchId, shouldScroll = true) {
+    // 2. SELECT MATCH & SEARCH STREAMED MIRRORS VIA PUBLIC CORS PROXY
+    async function selectMatch(matchId) {
       activeMatchId = matchId;
       renderMatches();
 
@@ -449,48 +430,52 @@
       leagueEl.textContent = match.league;
       leagueEl.classList.remove('hidden');
 
-      if (shouldScroll) {
-        document.getElementById('playerSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      document.getElementById('playerSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       placeholder.classList.add('hidden');
       loader.classList.remove('hidden');
-      serversContainer.innerHTML = `<span class="text-xs text-ludo-green"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Inatafuta servers...</span>`;
-
-      if (!match.rawSources || match.rawSources.length === 0) {
-        loader.classList.add('hidden');
-        renderServerButtons([]);
-        document.getElementById('streamIframe').src = '';
-        placeholder.classList.remove('hidden');
-        placeholder.querySelector('h2').textContent = 'Link Bado Haijawekwa';
-        placeholder.querySelector('p').textContent = 'Matangazo ya mechi hii yatakuwa hewani dakika 15 kabla ya mechi kuanza.';
-        return;
-      }
+      serversContainer.innerHTML = `<span class="text-xs text-ludo-green"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Inatafuta servers za mechi hii...</span>`;
 
       try {
-        const requests = match.rawSources.map(src =>
-          fetchFromStreamed(`/stream/${encodeURIComponent(src.source)}/${encodeURIComponent(src.id)}`)
-            .catch(() => [])
-        );
+        const targetUrl = encodeURIComponent('https://streamed.pk/api/matches/football');
+        const proxyRes = await fetch(`https://api.allorigins.win/get?url=${targetUrl}`);
+        if (!proxyRes.ok) throw new Error('Proxy haikujibu');
 
-        const results = await Promise.all(requests);
-        let collectedStreams = [];
+        const wrapped = await proxyRes.json();
+        const streamedMatches = JSON.parse(wrapped.contents || '[]');
 
-        results.forEach((streamList, sIdx) => {
-          const sourceName = match.rawSources[sIdx]?.source || 'Server';
-          if (Array.isArray(streamList)) {
-            streamList.forEach(st => {
-              if (st && st.embedUrl && isSafeStreamUrl(st.embedUrl)) {
-                collectedStreams.push({
-                  name: `${sourceName.toUpperCase()} #${st.streamNo || collectedStreams.length + 1}`,
-                  embedUrl: st.embedUrl,
-                  hd: Boolean(st.hd),
-                  language: st.language || ''
-                });
-              }
-            });
-          }
+        const hKey = match.homeName.toLowerCase().split(' ')[0];
+        const aKey = match.awayName.toLowerCase().split(' ')[0];
+
+        const found = streamedMatches.find(sm => {
+          const t = String(sm.title || '').toLowerCase();
+          return (hKey && t.includes(hKey)) || (aKey && t.includes(aKey));
         });
+
+        let collectedStreams = [];
+        if (found && Array.isArray(found.sources)) {
+          for (const src of found.sources) {
+            try {
+              const sUrl = encodeURIComponent(`https://streamed.pk/api/stream/${src.source}/${src.id}`);
+              const sRes = await fetch(`https://api.allorigins.win/get?url=${sUrl}`);
+              if (sRes.ok) {
+                const sWrapped = await sRes.json();
+                const sList = JSON.parse(sWrapped.contents || '[]');
+                if (Array.isArray(sList)) {
+                  sList.forEach(st => {
+                    if (st && st.embedUrl && isSafeStreamUrl(st.embedUrl)) {
+                      collectedStreams.push({
+                        name: `${String(src.source).toUpperCase()} #${st.streamNo || collectedStreams.length + 1}`,
+                        embedUrl: st.embedUrl,
+                        hd: Boolean(st.hd)
+                      });
+                    }
+                  });
+                }
+              }
+            } catch {}
+          }
+        }
 
         renderServerButtons(collectedStreams);
 
@@ -499,12 +484,18 @@
         } else {
           document.getElementById('streamIframe').src = '';
           placeholder.classList.remove('hidden');
-          placeholder.querySelector('h2').textContent = 'Link Bado Haijawekwa';
-          placeholder.querySelector('p').textContent = 'Matangazo ya mechi hii bado hayajaanza kurushwa. Jaribu tena muda mfupi ujao.';
+          document.getElementById('placeholderTitle').textContent = match.isFinished ? 'Mechi Imemalizika' : 'Link Bado Haijawekwa';
+          document.getElementById('placeholderSub').textContent = match.isFinished
+            ? `Matokeo ya mwisho: ${match.homeName} ${match.homeScore ?? 0} - ${match.awayScore ?? 0} ${match.awayName}.`
+            : 'Matangazo ya mechi hii bado hayajaanza au unaweza kubandika link yako mwenyewe hapo chini.';
         }
       } catch (err) {
-        console.error('Stream Fetch Error:', err);
+        console.error('Stream lookup error:', err);
         renderServerButtons([]);
+        document.getElementById('streamIframe').src = '';
+        placeholder.classList.remove('hidden');
+        document.getElementById('placeholderTitle').textContent = 'Bandika Link ya Stream';
+        document.getElementById('placeholderSub').textContent = 'Bonyeza "Bandika Link ya Stream Mwenyewe" hapo chini kuweka link ya mechi hii.';
       } finally {
         loader.classList.add('hidden');
       }
@@ -519,7 +510,6 @@
       }
     }
 
-    // 3. RENDER SERVER BUTTONS
     function renderServerButtons(streams) {
       const container = document.getElementById('serverButtonsContainer');
 
@@ -528,7 +518,7 @@
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5">
             <i class="fa-solid fa-server text-ludo-green"></i> Servers:
           </span>
-          <span class="text-xs text-amber-400">Hakuna server inayopatikana kwa sasa</span>
+          <span class="text-xs text-amber-400">Hakuna server ya moja kwa moja kwa mechi hii</span>
         `;
         return;
       }
@@ -540,9 +530,7 @@
       `;
 
       streams.forEach((st, idx) => {
-        const langTag = st.language ? ` (${st.language})` : '';
         const hdTag = st.hd ? ' <span class="text-[10px] px-1 rounded bg-black/30 font-bold">HD</span>' : '';
-
         html += `
           <button 
             type="button"
@@ -554,7 +542,7 @@
                 : 'bg-ludo-black text-slate-300 border-ludo-border hover:border-ludo-green hover:text-white'
             }"
           >
-            <i class="fa-solid fa-play text-[10px] mr-1"></i> ${escapeHtml(st.name + langTag)}${hdTag}
+            <i class="fa-solid fa-play text-[10px] mr-1"></i> ${escapeHtml(st.name)}${hdTag}
           </button>
         `;
       });
@@ -586,7 +574,6 @@
       });
     }
 
-    // 4. FILTER & RENDER MATCH CARDS
     function setFilter(filterType) {
       currentFilter = filterType;
       document.querySelectorAll('.filter-tab').forEach(tab => {
@@ -610,7 +597,7 @@
 
     function updateCounts() {
       const liveCount = allMatches.filter(m => m.isLive).length;
-      const upcomingCount = allMatches.filter(m => !m.isLive).length;
+      const upcomingCount = allMatches.filter(m => !m.isLive && !m.isFinished).length;
       document.getElementById('count-all').textContent = `(${allMatches.length})`;
       document.getElementById('count-live').textContent = `(${liveCount})`;
       document.getElementById('count-upcoming').textContent = `(${upcomingCount})`;
@@ -622,7 +609,7 @@
 
       const filtered = allMatches.filter(match => {
         if (currentFilter === 'live' && !match.isLive) return false;
-        if (currentFilter === 'upcoming' && match.isLive) return false;
+        if (currentFilter === 'upcoming' && (match.isLive || match.isFinished)) return false;
         if (searchQuery) {
           const haystack = `${match.title} ${match.league} ${match.homeName} ${match.awayName}`.toLowerCase();
           if (!haystack.includes(searchQuery)) return false;
@@ -641,6 +628,8 @@
 
       grid.innerHTML = filtered.map(match => {
         const isSelected = String(match.id) === String(activeMatchId);
+        const showScore = match.homeScore !== null && match.awayScore !== null && (match.isLive || match.isFinished);
+
         return `
           <div 
             onclick="selectMatch('${String(match.id).replace(/'/g, "\\'")}')"
@@ -666,20 +655,21 @@
             </div>
 
             <div class="space-y-2.5 my-1">
-              ${match.homeName && match.awayName ? `
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <img src="${match.homeBadge || 'https://placehold.co/32x32/121c16/00e676?text=H'}" onerror="this.src='https://placehold.co/32x32/121c16/00e676?text=H'" alt="" class="w-6 h-6 rounded-full object-contain bg-ludo-black p-0.5 shrink-0" />
                   <span class="font-bold text-sm sm:text-base text-white truncate group-hover:text-ludo-green transition-colors">${escapeHtml(match.homeName)}</span>
                 </div>
+                ${showScore ? `<span class="font-display font-bold text-lg ${match.isLive ? 'text-ludo-green' : 'text-slate-300'}">${match.homeScore}</span>` : ''}
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <img src="${match.awayBadge || 'https://placehold.co/32x32/121c16/00e676?text=A'}" onerror="this.src='https://placehold.co/32x32/121c16/00e676?text=A'" alt="" class="w-6 h-6 rounded-full object-contain bg-ludo-black p-0.5 shrink-0" />
                   <span class="font-bold text-sm sm:text-base text-white truncate group-hover:text-ludo-green transition-colors">${escapeHtml(match.awayName)}</span>
                 </div>
-              ` : `
-                <h3 class="font-bold text-base text-white group-hover:text-ludo-green transition-colors line-clamp-2">
-                  ${escapeHtml(match.title)}
-                </h3>
-              `}
+                ${showScore ? `<span class="font-display font-bold text-lg ${match.isLive ? 'text-ludo-green' : 'text-slate-300'}">${match.awayScore}</span>` : ''}
+              </div>
             </div>
 
             <div class="pt-1">
