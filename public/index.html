@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#070b09" />
   <meta name="color-scheme" content="dark" />
-  <title>Ludo TV | Tazama Mpira Live</title>
+  <title>Ludo TV | Tazama Mpira Live & Habari za Soka</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,7 @@
           <span class="font-display font-bold text-2xl tracking-wider text-white leading-none">
             LUDO <span class="text-ludo-green">TV</span>
           </span>
-          <span class="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Live Sports HD</span>
+          <span class="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Live Sports & News</span>
         </div>
       </a>
 
@@ -89,13 +89,16 @@
           type="text" 
           id="searchInputDesktop"
           oninput="handleSearch(this.value)"
-          placeholder="Tafuta timu au ligi (mfano: Manchester City, Premier League)..." 
+          placeholder="Tafuta timu, ligi au habari..." 
           class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none transition-colors"
         />
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="fetchMatches(true)" title="Onyesha upya ratiba" class="p-2.5 rounded-xl bg-ludo-card hover:bg-ludo-border border border-ludo-border text-slate-300 hover:text-ludo-green transition-colors cursor-pointer">
+        <a href="#newsSection" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ludo-black hover:bg-ludo-border border border-ludo-border text-xs font-semibold text-slate-200 hover:text-ludo-green transition-colors">
+          <i class="fa-regular fa-newspaper text-ludo-green"></i> Habari
+        </a>
+        <button onclick="refreshAll()" title="Onyesha upya ratiba na habari" class="p-2.5 rounded-xl bg-ludo-card hover:bg-ludo-border border border-ludo-border text-slate-300 hover:text-ludo-green transition-colors cursor-pointer">
           <i id="refreshIcon" class="fa-solid fa-rotate-right text-sm"></i>
         </button>
         <button onclick="toggleCustomModal(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ludo-card hover:bg-ludo-border border border-ludo-border text-xs sm:text-sm font-semibold text-ludo-green transition-all cursor-pointer">
@@ -112,7 +115,7 @@
           type="text" 
           id="searchInputMobile"
           oninput="handleSearch(this.value)"
-          placeholder="Tafuta timu au ligi..." 
+          placeholder="Tafuta timu, ligi au habari..." 
           class="w-full bg-ludo-black/80 border border-ludo-border focus:border-ludo-green rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 outline-none"
         />
       </div>
@@ -120,7 +123,7 @@
   </header>
 
   <!-- MAIN CONTENT -->
-  <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 transition-all">
+  <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10 transition-all">
 
     <div id="statusBanner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 flex items-start sm:items-center justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3">
@@ -165,7 +168,7 @@
             Karibu <span class="text-ludo-green">Ludo TV</span>
           </h2>
           <p id="placeholderSub" class="text-xs sm:text-sm text-slate-400 max-w-md mt-2">
-            Bonyeza mechi yoyote kwenye orodha hapo chini ili kupakia matangazo ya moja kwa moja (HD) au tumia kitufe cha "Weka Link Yako".
+            Bonyeza mechi yoyote kwenye orodha hapo chini ili kupakia matangazo ya moja kwa moja (HD) au tumia kitufe cha "Bandika Link ya Stream Mwenyewe".
           </p>
         </div>
 
@@ -254,6 +257,46 @@
       </div>
     </section>
 
+    <!-- FOOTBALL NEWS SECTION (RSS FEEDS) -->
+    <section id="newsSection" class="space-y-5 pt-4 border-t border-ludo-border">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-white uppercase tracking-wide flex items-center gap-2.5">
+            <span class="w-1.5 h-6 bg-ludo-green rounded-full inline-block"></span>
+            Habari & Tetesi za Soka
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Taarifa mpya kutoka BBC Sport, Sky Sports & ESPN FC</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 bg-ludo-dark p-1.5 rounded-xl border border-ludo-border self-start sm:self-auto">
+          <button onclick="setNewsSource('all')" id="news-tab-all" class="news-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-ludo-green text-ludo-black transition-all cursor-pointer">Zote</button>
+          <button onclick="setNewsSource('BBC Sport')" id="news-tab-BBC Sport" class="news-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer">BBC Sport</button>
+          <button onclick="setNewsSource('Sky Sports')" id="news-tab-Sky Sports" class="news-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer">Sky Sports</button>
+          <button onclick="setNewsSource('ESPN FC')" id="news-tab-ESPN FC" class="news-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer">ESPN FC</button>
+        </div>
+      </div>
+
+      <div id="newsLoader" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-4 animate-pulse space-y-3">
+          <div class="h-36 bg-ludo-border rounded-xl"></div>
+          <div class="h-4 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-3 bg-ludo-border rounded w-full"></div>
+        </div>
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-4 animate-pulse space-y-3">
+          <div class="h-36 bg-ludo-border rounded-xl"></div>
+          <div class="h-4 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-3 bg-ludo-border rounded w-full"></div>
+        </div>
+        <div class="bg-ludo-dark border border-ludo-border rounded-2xl p-4 animate-pulse space-y-3">
+          <div class="h-36 bg-ludo-border rounded-xl"></div>
+          <div class="h-4 bg-ludo-border rounded w-3/4"></div>
+          <div class="h-3 bg-ludo-border rounded w-full"></div>
+        </div>
+      </div>
+
+      <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 hidden"></div>
+    </section>
+
   </main>
 
   <!-- FOOTER -->
@@ -266,7 +309,7 @@
         <span class="font-display font-bold text-base text-white tracking-wider">LUDO <span class="text-ludo-green">TV</span></span>
       </div>
       <p class="text-center sm:text-left">
-        &copy; <span id="yearNow"></span> Ludo TV Sports. Live Streams HD.
+        &copy; <span id="yearNow"></span> Ludo TV Sports. Live Scores & Football News.
       </p>
       <div class="flex items-center gap-4">
         <button onclick="toggleCustomModal(true)" class="hover:text-ludo-green transition-colors cursor-pointer">Weka Link Maalum</button>
@@ -309,12 +352,21 @@
   <!-- JAVASCRIPT LOGIC -->
   <script>
     let allMatches = [];
+    let allNews = [];
     let currentFilter = 'all';
+    let currentNewsSource = 'all';
     let searchQuery = '';
     let activeMatchId = null;
     let isCinemaMode = false;
 
     document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+    async function refreshAll() {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('fa-spin');
+      await Promise.all([fetchMatches(false), fetchNews(true)]);
+      setTimeout(() => icon.classList.remove('fa-spin'), 500);
+    }
 
     // 1. FETCH MATCHES FROM SPORTSRC V3 PROXY
     async function fetchMatches(isManualRefresh = false) {
@@ -412,7 +464,6 @@
       };
     }
 
-    // Msaada wa kuvuta JSON kupitia proxies mbadala
     async function fetchJsonWithProxies(targetUrl) {
       const proxies = [
         `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
@@ -435,14 +486,7 @@
       return null;
     }
 
-    function slugifyTeam(name) {
-      return String(name || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-    }
-
-    // 2. SELECT MATCH & BUILD SERVERS (API + DIRECT EMBED FALLBACK)
+    // 2. SELECT MATCH (REAL API STREAMS ONLY - NO FAKE PAGE FALLBACK)
     async function selectMatch(matchId) {
       activeMatchId = matchId;
       renderMatches();
@@ -469,7 +513,6 @@
       let collectedStreams = [];
 
       try {
-        // Jaribu kuvuta kutoka streamed.pk au streamed.su kupitia proxies mbadala
         const streamedMatches =
           (await fetchJsonWithProxies('https://streamed.pk/api/matches/football')) ||
           (await fetchJsonWithProxies('https://streamed.su/api/matches/football')) ||
@@ -508,28 +551,6 @@
         console.error('Proxy stream lookup error:', err);
       }
 
-      // Kama API proxies zimechelewa au hazikurudisha kitu, tengeneza Direct Embed Servers za moja kwa moja
-      if (collectedStreams.length === 0 && !match.isFinished && match.homeName && match.awayName) {
-        const matchSlug = `${slugifyTeam(match.homeName)}-vs-${slugifyTeam(match.awayName)}`;
-        collectedStreams = [
-          {
-            name: 'Server 1 (Alpha HD)',
-            embedUrl: `https://embedsports.top/embed/alpha/${matchSlug}/1`,
-            hd: true
-          },
-          {
-            name: 'Server 2 (Bravo HD)',
-            embedUrl: `https://embedsports.top/embed/bravo/${matchSlug}/1`,
-            hd: true
-          },
-          {
-            name: 'Server 3 (Admin)',
-            embedUrl: `https://embedsports.top/embed/admin/${matchSlug}/1`,
-            hd: false
-          }
-        ];
-      }
-
       loader.classList.add('hidden');
       renderServerButtons(collectedStreams);
 
@@ -538,7 +559,7 @@
       } else {
         document.getElementById('streamIframe').src = '';
         placeholder.classList.remove('hidden');
-        document.getElementById('placeholderTitle').textContent = match.isFinished ? 'Mechi Imemalizika' : 'Link Bado Haijawekwa';
+        document.getElementById('placeholderTitle').textContent = match.isFinished ? 'Mechi Imemalizika' : 'Bandika Link ya Stream';
         document.getElementById('placeholderSub').textContent = match.isFinished
           ? `Matokeo ya mwisho: ${match.homeName} ${match.homeScore ?? 0} - ${match.awayScore ?? 0} ${match.awayName}.`
           : 'Bonyeza "Bandika Link ya Stream Mwenyewe" hapo chini kuweka link ya mechi hii.';
@@ -637,6 +658,7 @@
       document.getElementById('searchInputDesktop').value = val;
       document.getElementById('searchInputMobile').value = val;
       renderMatches();
+      renderNews();
     }
 
     function updateCounts() {
@@ -731,6 +753,110 @@
       }).join('');
     }
 
+    // 3. FETCH & RENDER FOOTBALL RSS NEWS
+    async function fetchNews(force = false) {
+      const loader = document.getElementById('newsLoader');
+      const grid = document.getElementById('newsGrid');
+      loader.classList.remove('hidden');
+      grid.classList.add('hidden');
+
+      try {
+        const res = await fetch(`/api/news${force ? '?refresh=1' : ''}`);
+        if (!res.ok) throw new Error('News fetch failed');
+        const json = await res.json();
+        allNews = Array.isArray(json.data) ? json.data : [];
+        renderNews();
+      } catch (err) {
+        console.error('News Error:', err);
+        allNews = [];
+        renderNews();
+      } finally {
+        loader.classList.add('hidden');
+      }
+    }
+
+    function setNewsSource(source) {
+      currentNewsSource = source;
+      document.querySelectorAll('.news-tab').forEach(tab => {
+        tab.classList.remove('bg-ludo-green', 'text-ludo-black');
+        tab.classList.add('text-slate-300');
+      });
+      const active = document.getElementById(`news-tab-${source}`);
+      if (active) {
+        active.classList.add('bg-ludo-green', 'text-ludo-black');
+        active.classList.remove('text-slate-300');
+      }
+      renderNews();
+    }
+
+    function timeAgo(ts) {
+      if (!ts) return 'Hivi punde';
+      const mins = Math.floor((Date.now() - ts) / 60000);
+      if (mins < 60) return `Dakika ${Math.max(1, mins)} zilizopita`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `Saa ${hrs} zilizopita`;
+      return `Siku ${Math.floor(hrs / 24)} zilizopita`;
+    }
+
+    function renderNews() {
+      const grid = document.getElementById('newsGrid');
+      const filtered = allNews.filter(item => {
+        if (currentNewsSource !== 'all' && item.source !== currentNewsSource) return false;
+        if (searchQuery) {
+          const hay = `${item.title} ${item.description} ${item.source}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.classList.remove('hidden');
+        grid.innerHTML = `<div class="col-span-full bg-ludo-dark border border-ludo-border rounded-2xl p-8 text-center text-sm text-slate-400">Hakuna habari zilizopatikana kwa sasa.</div>`;
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      grid.innerHTML = filtered.map(item => `
+        <a 
+          href="${escapeHtml(item.link)}" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          class="group bg-ludo-dark hover:bg-ludo-card border border-ludo-border hover:border-ludo-green/60 rounded-2xl overflow-hidden flex flex-col justify-between transition-all"
+        >
+          <div>
+            <div class="relative h-44 bg-ludo-black overflow-hidden">
+              <img 
+                src="${item.image || 'https://placehold.co/600x340/0d1410/00e676?text=LUDO+TV+NEWS'}" 
+                onerror="this.src='https://placehold.co/600x340/0d1410/00e676?text=LUDO+TV+NEWS'" 
+                alt="" 
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-ludo-black/85 backdrop-blur-sm border border-ludo-green/40 text-ludo-green text-[11px] font-bold">
+                ${escapeHtml(item.source)}
+              </span>
+            </div>
+            <div class="p-4 space-y-2">
+              <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <i class="fa-regular fa-clock text-ludo-green"></i>
+                ${escapeHtml(timeAgo(item.timestamp))}
+              </div>
+              <h3 class="font-bold text-sm sm:text-base text-white group-hover:text-ludo-green transition-colors line-clamp-2">
+                ${escapeHtml(item.title)}
+              </h3>
+              <p class="text-xs text-slate-400 line-clamp-3 leading-relaxed">
+                ${escapeHtml(item.description)}
+              </p>
+            </div>
+          </div>
+
+          <div class="px-4 pb-4 pt-1 flex items-center justify-between text-xs font-semibold text-ludo-green">
+            <span>Soma Habari Kamili</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+          </div>
+        </a>
+      `).join('');
+    }
+
     function toggleCinemaMode() {
       const container = document.getElementById('mainContainer');
       const btn = document.getElementById('cinemaBtn');
@@ -786,6 +912,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       fetchMatches();
+      fetchNews();
     });
   </script>
 </body>
